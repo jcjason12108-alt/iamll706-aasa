@@ -22,4 +22,5 @@ jobs:
       - name: Lint PHP files
         run: find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n 1 php -l > /dev/null
       - name: Load bundled updater
-        run: php -r 'require "plugin-update-checker/plugin-update-checker.php"; exit(class_exists("YahnisElsts\\PluginUpdateChecker\\v6\\PucFactory") ? 0 : 1);'
+        run: |
+          php -r 'require "plugin-update-checker/plugin-update-checker.php"; exit(class_exists("YahnisElsts\\PluginUpdateChecker\\v6\\PucFactory") ? 0 : 1);'
