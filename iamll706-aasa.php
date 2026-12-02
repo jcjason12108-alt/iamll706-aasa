@@ -3,7 +3,7 @@
  * Plugin Name: IAMLL706 AASA
  * Plugin URI: https://github.com/jcjason12108-alt/iamll706-aasa/
  * Description: Serves Apple's App Site Association (AASA) JSON at /.well-known/apple-app-site-association.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Requires at least: 6.0
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -43,7 +43,7 @@ if (!defined('IAMLL706_AASA_ROUTE_REGEX')) {
 
 require_once __DIR__ . '/plugin-update-checker/plugin-update-checker.php';
 
-$iamll706_aasa_update_checker = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+$iamll706_aasa_update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
 	'https://github.com/jcjason12108-alt/iamll706-aasa/',
 	__FILE__,
 	'iamll706-aasa'
@@ -53,12 +53,6 @@ $iamll706_aasa_update_checker->setBranch('main');
 $iamll706_aasa_github_token = defined('IAMLL706_AASA_GITHUB_TOKEN')
 	? IAMLL706_AASA_GITHUB_TOKEN
 	: getenv('IAMLL706_AASA_GITHUB_TOKEN');
-
-if (empty($iamll706_aasa_github_token)) {
-	$iamll706_aasa_github_token = defined('PLUGIN_UPDATE_GITHUB_TOKEN')
-		? PLUGIN_UPDATE_GITHUB_TOKEN
-		: getenv('PLUGIN_UPDATE_GITHUB_TOKEN');
-}
 
 if (!empty($iamll706_aasa_github_token)) {
 	$iamll706_aasa_update_checker->setAuthentication($iamll706_aasa_github_token);
@@ -84,9 +78,20 @@ if (!function_exists('iamll706_aasa_add_query_var')) {
 	}
 }
 
+if (!function_exists('iamll706_aasa_is_endpoint_request')) {
+	function iamll706_aasa_is_endpoint_request() {
+		$request_uri = isset($_SERVER['REQUEST_URI']) && is_string($_SERVER['REQUEST_URI'])
+			? $_SERVER['REQUEST_URI']
+			: '';
+
+		return get_query_var(IAMLL706_AASA_QUERY_VAR)
+			&& '/.well-known/apple-app-site-association' === wp_parse_url($request_uri, PHP_URL_PATH);
+	}
+}
+
 if (!function_exists('iamll706_aasa_disable_canonical_redirect')) {
 	function iamll706_aasa_disable_canonical_redirect($redirect_url) {
-		if (get_query_var(IAMLL706_AASA_QUERY_VAR)) {
+		if (iamll706_aasa_is_endpoint_request()) {
 			return false;
 		}
 
@@ -96,7 +101,7 @@ if (!function_exists('iamll706_aasa_disable_canonical_redirect')) {
 
 if (!function_exists('iamll706_aasa_serve_json')) {
 	function iamll706_aasa_serve_json() {
-		if (!get_query_var(IAMLL706_AASA_QUERY_VAR)) {
+		if (!iamll706_aasa_is_endpoint_request()) {
 			return;
 		}
 
@@ -108,6 +113,7 @@ if (!function_exists('iamll706_aasa_serve_json')) {
 
 		status_header(200);
 		header('Content-Type: application/json; charset=utf-8');
+		header('X-Content-Type-Options: nosniff');
 		header('Cache-Control: public, max-age=3600');
 		echo wp_json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		exit;
